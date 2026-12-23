@@ -1,0 +1,389 @@
+{
+  "provenance": "curated_synthetic_test_case (24 manually authored emails, NOT real-world collected data)",
+  "total_cases": 24,
+  "v1_baseline": {
+    "tn": 3,
+    "fp": 9,
+    "fn": 0,
+    "tp": 12,
+    "accuracy": 0.625,
+    "genuine_fpr": 0.75
+  },
+  "v2_raw_ml_only": {
+    "tn": 3,
+    "fp": 9,
+    "fn": 0,
+    "tp": 12,
+    "accuracy": 0.625,
+    "genuine_fpr": 0.75
+  },
+  "v2_with_context_and_uncertainty": {
+    "genuine_correct": 2,
+    "genuine_uncertain": 10,
+    "genuine_fp": 0,
+    "fake_correct": 12,
+    "fake_uncertain": 0,
+    "fake_fn": 0,
+    "decisive_false_positive_rate": 0.0,
+    "fake_detection_rate": 1.0,
+    "genuine_abstained_as_uncertain": 10
+  },
+  "cases": [
+    {
+      "id": "BK-G01",
+      "category": "genuine_debit",
+      "true_label": "GENUINE",
+      "v1_prediction": "FAKE",
+      "v1_risk_score": 77,
+      "v2_model_fake_probability": 0.9157,
+      "v2_model_prediction": "FAKE",
+      "v2_security_risk_score": 0,
+      "v2_final_assessment": "UNCERTAIN",
+      "primary_context": "debit",
+      "suspicious_url_count": 0,
+      "uncertainty_reasons": [
+        "Domain-shift conflict: the general phishing ML model flagged this email as FAKE, but independent heuristics found routine banking transaction wording with zero suspicious URLs, threats, sender spoofing, or credential requests."
+      ]
+    },
+    {
+      "id": "BK-G02",
+      "category": "genuine_debit",
+      "true_label": "GENUINE",
+      "v1_prediction": "FAKE",
+      "v1_risk_score": 87,
+      "v2_model_fake_probability": 0.9763,
+      "v2_model_prediction": "FAKE",
+      "v2_security_risk_score": 0,
+      "v2_final_assessment": "UNCERTAIN",
+      "primary_context": "debit",
+      "suspicious_url_count": 0,
+      "uncertainty_reasons": [
+        "Domain-shift conflict: the general phishing ML model flagged this email as FAKE, but independent heuristics found routine banking transaction wording with zero suspicious URLs, threats, sender spoofing, or credential requests."
+      ]
+    },
+    {
+      "id": "BK-G03",
+      "category": "genuine_debit",
+      "true_label": "GENUINE",
+      "v1_prediction": "FAKE",
+      "v1_risk_score": 61,
+      "v2_model_fake_probability": 0.4592,
+      "v2_model_prediction": "UNCERTAIN",
+      "v2_security_risk_score": 0,
+      "v2_final_assessment": "UNCERTAIN",
+      "primary_context": "debit",
+      "suspicious_url_count": 0,
+      "uncertainty_reasons": [
+        "Model confidence (0.54) is below the reliability threshold (0.62)."
+      ]
+    },
+    {
+      "id": "BK-G04",
+      "category": "genuine_credit",
+      "true_label": "GENUINE",
+      "v1_prediction": "FAKE",
+      "v1_risk_score": 83,
+      "v2_model_fake_probability": 0.985,
+      "v2_model_prediction": "FAKE",
+      "v2_security_risk_score": 0,
+      "v2_final_assessment": "UNCERTAIN",
+      "primary_context": "credit",
+      "suspicious_url_count": 0,
+      "uncertainty_reasons": [
+        "Domain-shift conflict: the general phishing ML model flagged this email as FAKE, but independent heuristics found routine banking transaction wording with zero suspicious URLs, threats, sender spoofing, or credential requests."
+      ]
+    },
+    {
+      "id": "BK-G05",
+      "category": "genuine_credit",
+      "true_label": "GENUINE",
+      "v1_prediction": "FAKE",
+      "v1_risk_score": 85,
+      "v2_model_fake_probability": 0.9923,
+      "v2_model_prediction": "FAKE",
+      "v2_security_risk_score": 0,
+      "v2_final_assessment": "UNCERTAIN",
+      "primary_context": "credit",
+      "suspicious_url_count": 0,
+      "uncertainty_reasons": [
+        "Domain-shift conflict: the general phishing ML model flagged this email as FAKE, but independent heuristics found routine banking transaction wording with zero suspicious URLs, threats, sender spoofing, or credential requests."
+      ]
+    },
+    {
+      "id": "BK-G06",
+      "category": "genuine_credit",
+      "true_label": "GENUINE",
+      "v1_prediction": "FAKE",
+      "v1_risk_score": 82,
+      "v2_model_fake_probability": 0.9898,
+      "v2_model_prediction": "FAKE",
+      "v2_security_risk_score": 0,
+      "v2_final_assessment": "UNCERTAIN",
+      "primary_context": "credit",
+      "suspicious_url_count": 0,
+      "uncertainty_reasons": [
+        "Domain-shift conflict: the general phishing ML model flagged this email as FAKE, but independent heuristics found routine banking transaction wording with zero suspicious URLs, threats, sender spoofing, or credential requests."
+      ]
+    },
+    {
+      "id": "BK-G07",
+      "category": "genuine_confirmation",
+      "true_label": "GENUINE",
+      "v1_prediction": "GENUINE",
+      "v1_risk_score": 44,
+      "v2_model_fake_probability": 0.2358,
+      "v2_model_prediction": "GENUINE",
+      "v2_security_risk_score": 0,
+      "v2_final_assessment": "GENUINE",
+      "primary_context": "payment_confirmation",
+      "suspicious_url_count": 0,
+      "uncertainty_reasons": []
+    },
+    {
+      "id": "BK-G08",
+      "category": "genuine_confirmation",
+      "true_label": "GENUINE",
+      "v1_prediction": "FAKE",
+      "v1_risk_score": 74,
+      "v2_model_fake_probability": 0.5401,
+      "v2_model_prediction": "UNCERTAIN",
+      "v2_security_risk_score": 0,
+      "v2_final_assessment": "UNCERTAIN",
+      "primary_context": "payment_confirmation",
+      "suspicious_url_count": 0,
+      "uncertainty_reasons": [
+        "Domain-shift conflict: the general phishing ML model flagged this email as FAKE, but independent heuristics found routine banking transaction wording with zero suspicious URLs, threats, sender spoofing, or credential requests."
+      ]
+    },
+    {
+      "id": "BK-G09",
+      "category": "genuine_confirmation",
+      "true_label": "GENUINE",
+      "v1_prediction": "GENUINE",
+      "v1_risk_score": 37,
+      "v2_model_fake_probability": 0.5719,
+      "v2_model_prediction": "UNCERTAIN",
+      "v2_security_risk_score": 0,
+      "v2_final_assessment": "UNCERTAIN",
+      "primary_context": "payment_confirmation",
+      "suspicious_url_count": 0,
+      "uncertainty_reasons": [
+        "Domain-shift conflict: the general phishing ML model flagged this email as FAKE, but independent heuristics found routine banking transaction wording with zero suspicious URLs, threats, sender spoofing, or credential requests."
+      ]
+    },
+    {
+      "id": "BK-G10",
+      "category": "genuine_statement",
+      "true_label": "GENUINE",
+      "v1_prediction": "FAKE",
+      "v1_risk_score": 64,
+      "v2_model_fake_probability": 0.8876,
+      "v2_model_prediction": "FAKE",
+      "v2_security_risk_score": 0,
+      "v2_final_assessment": "UNCERTAIN",
+      "primary_context": "statement_notification",
+      "suspicious_url_count": 0,
+      "uncertainty_reasons": [
+        "Domain-shift conflict: the general phishing ML model flagged this email as FAKE, but independent heuristics found routine banking transaction wording with zero suspicious URLs, threats, sender spoofing, or credential requests."
+      ]
+    },
+    {
+      "id": "BK-G11",
+      "category": "genuine_statement",
+      "true_label": "GENUINE",
+      "v1_prediction": "GENUINE",
+      "v1_risk_score": 26,
+      "v2_model_fake_probability": 0.036,
+      "v2_model_prediction": "GENUINE",
+      "v2_security_risk_score": 0,
+      "v2_final_assessment": "GENUINE",
+      "primary_context": "statement_notification",
+      "suspicious_url_count": 0,
+      "uncertainty_reasons": []
+    },
+    {
+      "id": "BK-G12",
+      "category": "genuine_statement",
+      "true_label": "GENUINE",
+      "v1_prediction": "FAKE",
+      "v1_risk_score": 57,
+      "v2_model_fake_probability": 0.7144,
+      "v2_model_prediction": "FAKE",
+      "v2_security_risk_score": 0,
+      "v2_final_assessment": "UNCERTAIN",
+      "primary_context": "statement_notification",
+      "suspicious_url_count": 0,
+      "uncertainty_reasons": [
+        "Domain-shift conflict: the general phishing ML model flagged this email as FAKE, but independent heuristics found routine banking transaction wording with zero suspicious URLs, threats, sender spoofing, or credential requests."
+      ]
+    },
+    {
+      "id": "BK-F01",
+      "category": "fake_debit",
+      "true_label": "FAKE",
+      "v1_prediction": "FAKE",
+      "v1_risk_score": 98,
+      "v2_model_fake_probability": 0.9995,
+      "v2_model_prediction": "FAKE",
+      "v2_security_risk_score": 86,
+      "v2_final_assessment": "FAKE",
+      "primary_context": "debit",
+      "suspicious_url_count": 1,
+      "uncertainty_reasons": []
+    },
+    {
+      "id": "BK-F02",
+      "category": "fake_debit",
+      "true_label": "FAKE",
+      "v1_prediction": "FAKE",
+      "v1_risk_score": 93,
+      "v2_model_fake_probability": 0.9982,
+      "v2_model_prediction": "FAKE",
+      "v2_security_risk_score": 100,
+      "v2_final_assessment": "FAKE",
+      "primary_context": "debit",
+      "suspicious_url_count": 1,
+      "uncertainty_reasons": []
+    },
+    {
+      "id": "BK-F03",
+      "category": "fake_debit",
+      "true_label": "FAKE",
+      "v1_prediction": "FAKE",
+      "v1_risk_score": 80,
+      "v2_model_fake_probability": 0.9751,
+      "v2_model_prediction": "FAKE",
+      "v2_security_risk_score": 100,
+      "v2_final_assessment": "FAKE",
+      "primary_context": "general",
+      "suspicious_url_count": 1,
+      "uncertainty_reasons": []
+    },
+    {
+      "id": "BK-F04",
+      "category": "fake_txn_failure",
+      "true_label": "FAKE",
+      "v1_prediction": "FAKE",
+      "v1_risk_score": 87,
+      "v2_model_fake_probability": 0.968,
+      "v2_model_prediction": "FAKE",
+      "v2_security_risk_score": 100,
+      "v2_final_assessment": "FAKE",
+      "primary_context": "transaction_failure",
+      "suspicious_url_count": 1,
+      "uncertainty_reasons": []
+    },
+    {
+      "id": "BK-F05",
+      "category": "fake_txn_failure",
+      "true_label": "FAKE",
+      "v1_prediction": "FAKE",
+      "v1_risk_score": 92,
+      "v2_model_fake_probability": 0.996,
+      "v2_model_prediction": "FAKE",
+      "v2_security_risk_score": 72,
+      "v2_final_assessment": "FAKE",
+      "primary_context": "credit",
+      "suspicious_url_count": 1,
+      "uncertainty_reasons": []
+    },
+    {
+      "id": "BK-F06",
+      "category": "fake_txn_failure",
+      "true_label": "FAKE",
+      "v1_prediction": "FAKE",
+      "v1_risk_score": 86,
+      "v2_model_fake_probability": 0.9836,
+      "v2_model_prediction": "FAKE",
+      "v2_security_risk_score": 70,
+      "v2_final_assessment": "FAKE",
+      "primary_context": "transaction_failure",
+      "suspicious_url_count": 1,
+      "uncertainty_reasons": []
+    },
+    {
+      "id": "BK-F07",
+      "category": "fake_suspension",
+      "true_label": "FAKE",
+      "v1_prediction": "FAKE",
+      "v1_risk_score": 96,
+      "v2_model_fake_probability": 0.9995,
+      "v2_model_prediction": "FAKE",
+      "v2_security_risk_score": 94,
+      "v2_final_assessment": "FAKE",
+      "primary_context": "general",
+      "suspicious_url_count": 1,
+      "uncertainty_reasons": []
+    },
+    {
+      "id": "BK-F08",
+      "category": "fake_suspension",
+      "true_label": "FAKE",
+      "v1_prediction": "FAKE",
+      "v1_risk_score": 94,
+      "v2_model_fake_probability": 0.9975,
+      "v2_model_prediction": "FAKE",
+      "v2_security_risk_score": 100,
+      "v2_final_assessment": "FAKE",
+      "primary_context": "account_verification",
+      "suspicious_url_count": 1,
+      "uncertainty_reasons": []
+    },
+    {
+      "id": "BK-F09",
+      "category": "fake_suspension",
+      "true_label": "FAKE",
+      "v1_prediction": "FAKE",
+      "v1_risk_score": 83,
+      "v2_model_fake_probability": 0.9882,
+      "v2_model_prediction": "FAKE",
+      "v2_security_risk_score": 64,
+      "v2_final_assessment": "FAKE",
+      "primary_context": "account_verification",
+      "suspicious_url_count": 1,
+      "uncertainty_reasons": []
+    },
+    {
+      "id": "BK-F10",
+      "category": "fake_otp_credential",
+      "true_label": "FAKE",
+      "v1_prediction": "FAKE",
+      "v1_risk_score": 94,
+      "v2_model_fake_probability": 0.9925,
+      "v2_model_prediction": "FAKE",
+      "v2_security_risk_score": 100,
+      "v2_final_assessment": "FAKE",
+      "primary_context": "general",
+      "suspicious_url_count": 1,
+      "uncertainty_reasons": []
+    },
+    {
+      "id": "BK-F11",
+      "category": "fake_otp_credential",
+      "true_label": "FAKE",
+      "v1_prediction": "FAKE",
+      "v1_risk_score": 90,
+      "v2_model_fake_probability": 0.9753,
+      "v2_model_prediction": "FAKE",
+      "v2_security_risk_score": 100,
+      "v2_final_assessment": "FAKE",
+      "primary_context": "account_verification",
+      "suspicious_url_count": 1,
+      "uncertainty_reasons": []
+    },
+    {
+      "id": "BK-F12",
+      "category": "fake_otp_credential",
+      "true_label": "FAKE",
+      "v1_prediction": "FAKE",
+      "v1_risk_score": 83,
+      "v2_model_fake_probability": 0.9847,
+      "v2_model_prediction": "FAKE",
+      "v2_security_risk_score": 100,
+      "v2_final_assessment": "FAKE",
+      "primary_context": "general",
+      "suspicious_url_count": 1,
+      "uncertainty_reasons": []
+    }
+  ]
+}

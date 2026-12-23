@@ -83,8 +83,25 @@ python ml\predict.py
 ## Backend Integration Notes (Without Modifying `backend/`)
 The existing backend (`backend/app/services/prediction_service.py`) loads `backend/ml_artifacts/model.joblib` via `JoblibMLModelAdapter`, which expects a scikit-learn `Pipeline` exposing `.predict()` and `.predict_proba()`.
 
-Because this environment's Windows Application Control blocked `scikit-learn 1.10.0` `.pyd` files, `ml/artifacts/email_classifier.joblib` is stored as a portable NumPy/SciPy dictionary instead of a pickled `sklearn.pipeline.Pipeline`.
+Because this environment's Windows Application Control blocked `scikit-learn 1.10.0` `.pyd` files, `ml/artifacts/email_classifier.joblib` (v1) and `ml/artifacts/email_classifier_v2.joblib` (v2) are stored as portable NumPy/SciPy dictionaries instead of pickled `sklearn.pipeline.Pipeline` objects.
 
 To integrate into `backend/` later (with the backend developer's approval), there are two clean options:
-1. **Use `ml/predict.py` directly inside a small `BaseEmailModelAdapter` subclass** in `backend/app/services/prediction_service.py` that calls `ml.predict.predict_email({"subject": subject, "body": body, "sender": sender})` and copies `ml/artifacts/email_classifier.joblib` to `backend/ml_artifacts/`. *(Zero `scikit-learn` dependency required!)*
-2. **Re-run training on a machine where `scikit-learn` loads normally** as an `sklearn.pipeline.Pipeline` (`TfidfVectorizer` + `LogisticRegression`) and copy the resulting file to `backend/ml_artifacts/model.joblib` + `ml/artifacts/metadata.json` to `backend/ml_artifacts/metadata.json` for zero-code drop-in compatibility.
+1. **Use `ml/predict_v2.py` (recommended) inside a small `BaseEmailModelAdapter` subclass** in `backend/app/services/prediction_service.py` calling `ml.predict_v2.predict_email_v2({"subject": subject, "body": body, "sender": sender})` so the backend receives separated `model_prediction`, `model_confidence`, `security_risk_score`, `final_assessment` (including `UNCERTAIN`), transaction context, and URL inspection.
+2. **Re-run training on a machine where `scikit-learn` loads normally** as an `sklearn.pipeline.Pipeline` (`TfidfVectorizer` + `LogisticRegression`) and copy the resulting file to `backend/ml_artifacts/model.joblib` + metadata to `backend/ml_artifacts/metadata.json`.
+
+## V2 Domain-Shift & Reliability Improvements (V1 Preserved)
+All v1 files remain untouched. V2 adds:
+- `datasets/validation/banking_validation_emails.csv` — 24 **curated synthetic test cases** (12 `GENUINE`, 12 `FAKE`; strictly separate from training/test splits, never represented as real-world collected data).
+- `ml/diagnose_v1.py` — quantifies neutral banking word bias in `train.csv` (`account`, `bank`, `ref`, `payment`, `transaction` skewed `FAKE`; `debited`, `otp`, `inr`, `cvv` were OOV).
+- `ml/context_analyzer.py` — classifies `debit`, `credit`, `payment_confirmation`, `transaction_failure`, `statement_notification`, and `account_verification` contexts and distinguishes coercive OTP/PIN requests from anti-phishing safety advisories.
+- `ml/url_analyzer.py` — static offline URL inspection (raw IP, shortener, `@` userinfo, punycode, risky TLD, bank-domain mismatch, HTTP) with cautious evidence-backed language.
+- `ml/train_v2.py` — compares 6 word vs. word+`char_wb` TF-IDF Logistic Regression configs and applies temperature scaling (`T=0.4516`) only after internal calibration fold log-loss improved (`0.08978 -> 0.05255`).
+- `ml/predict_v2.py` — separates `model_prediction`, `model_confidence`, `security_risk_score`, and `final_assessment` (including `UNCERTAIN`), plus separated `model_explanations` vs `heuristic_explanations`.
+- `ml/evaluate_v2.py` — benchmarks v1 vs. v2 raw ML vs. v2 + context/uncertainty on the 24-case banking set (`ml/artifacts/banking_validation_report_v2.json`).
+
+### V2 Evaluation Summary
+- **General held-out test (`3,502` emails):** Accuracy `0.9866`, Precision (`FAKE`) `0.9869`, Recall (`FAKE`) `0.9770`, F1 (`FAKE`) `0.9819`, False Positives `17` (down from `42` in v1), Brier `0.01069`, Log-Loss `0.04108`.
+- **Synthetic banking validation (`24` cases):**
+  - V1 raw ML: `12/12` fake caught, `9/12` genuine falsely flagged (`75%` FPR)
+  - V2 raw ML: `12/12` fake caught, `9/12` genuine falsely flagged (`75%` FPR) — proves domain shift cannot be solved by text hyperparameters alone
+  - V2 + context & `UNCERTAIN`: `12/12` fake caught (`100%`), **`0/12` decisive genuine false positives (`0%`)**, `2` genuine cleared, `10` genuine surfaced as `UNCERTAIN` for honest manual verification without bank-name whitelisting.
