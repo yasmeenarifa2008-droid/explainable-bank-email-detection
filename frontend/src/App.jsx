@@ -6,8 +6,10 @@ import EmailAnalyzerForm from './components/EmailAnalyzerForm';
 import ResultPanel from './components/ResultPanel';
 import HistoryTable from './components/HistoryTable';
 import DetailDrawer from './components/DetailDrawer';
+import AuthPage from './components/AuthPage';
 import { INITIAL_MOCK_HISTORY } from './data/mockData';
 import { analyzeEmail, checkHealth, fetchHistory } from './services/api';
+import { clearSession, getStoredSession, startGuestSession } from './services/auth';
 
 const EMPTY_FORM = {
   sender: '',
@@ -16,6 +18,7 @@ const EMPTY_FORM = {
 };
 
 export default function App() {
+  const [user, setUser] = useState(() => getStoredSession());
   const [activeTab, setActiveTab] = useState('analyze');
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -107,6 +110,30 @@ export default function App() {
     setLastAnalyzedInput(null);
   };
 
+  const handleAuthenticated = (session) => {
+    setUser(session);
+  };
+
+  const handleContinueGuest = () => {
+    setUser(startGuestSession());
+  };
+
+  const handleSignOut = () => {
+    clearSession();
+    setUser(null);
+    setMobileOpen(false);
+    setSelectedHistoryItem(null);
+  };
+
+  if (!user) {
+    return (
+      <AuthPage
+        onAuthenticated={handleAuthenticated}
+        onContinueGuest={handleContinueGuest}
+      />
+    );
+  }
+
   return (
     <div className="flex min-h-screen bg-[#F4F7FB]">
       <Sidebar
@@ -118,6 +145,8 @@ export default function App() {
         mobileOpen={mobileOpen}
         onCloseMobile={() => setMobileOpen(false)}
         historyCount={history.length}
+        user={user}
+        onSignOut={handleSignOut}
       />
 
       <div className="flex min-w-0 flex-1 flex-col">

@@ -6,6 +6,8 @@ import {
   RefreshCw,
   X,
   Server,
+  LogOut,
+  UserCircle2,
 } from 'lucide-react';
 import { getApiBaseUrl } from '../services/api';
 
@@ -24,6 +26,8 @@ export default function Sidebar({
   mobileOpen,
   onCloseMobile,
   historyCount,
+  user,
+  onSignOut,
 }) {
   const baseUrl = getApiBaseUrl();
 
@@ -115,8 +119,8 @@ export default function Sidebar({
         })}
       </nav>
 
-      {/* API Status Footer */}
-      <div className="border-t border-white/10 p-4">
+      {/* API Status & Account Footer */}
+      <div className="space-y-3 border-t border-white/10 p-4">
         <div className="rounded-xl border border-white/10 bg-[#111C33] p-3.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
@@ -141,6 +145,27 @@ export default function Sidebar({
             <span className="truncate font-mono">{statusConfig.hint}</span>
           </div>
         </div>
+
+        {user && (
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#111C33]/70 px-3 py-2.5">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <UserCircle2 className="h-5 w-5 shrink-0 text-blue-300" />
+              <div className="min-w-0">
+                <p className="truncate text-xs font-semibold text-white">{user.name}</p>
+                <p className="truncate text-[10px] text-slate-400">{user.email}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onSignOut}
+              title="Sign out"
+              aria-label="Sign out"
+              className="rounded-md p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-white"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
