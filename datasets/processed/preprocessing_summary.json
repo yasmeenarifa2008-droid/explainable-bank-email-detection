@@ -1,0 +1,37 @@
+{
+  "raw_file": "datasets/raw/Phishing_Email.csv",
+  "source_columns_detected": {
+    "text": "Email Text",
+    "label": "Email Type"
+  },
+  "total_raw_records": 18650,
+  "dropped_empty_or_null": 19,
+  "dropped_too_short_lt_10_chars": 538,
+  "dropped_invalid_labels": 0,
+  "dropped_conflicting_duplicate_records": 0,
+  "dropped_exact_duplicates": 585,
+  "records_before_dedup": 18093,
+  "final_clean_records": 17508,
+  "class_distribution": {
+    "GENUINE": 10975,
+    "FAKE": 6533
+  },
+  "train_records": 14006,
+  "test_records": 3502,
+  "train_class_distribution": {
+    "GENUINE": 8780,
+    "FAKE": 5226
+  },
+  "test_class_distribution": {
+    "GENUINE": 2195,
+    "FAKE": 1307
+  },
+  "train_test_duplicate_leak_count": 0,
+  "split_strategy": "stratified 80/20",
+  "random_state": 42,
+  "outputs": {
+    "cleaned_emails": "datasets/processed/cleaned_emails.csv",
+    "train": "datasets/processed/train.csv",
+    "test": "datasets/processed/test.csv"
+  }
+}

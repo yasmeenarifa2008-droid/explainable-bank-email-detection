@@ -1,0 +1,34 @@
+{
+  "model_version": "tfidf-logreg-baseline-v1",
+  "trained_at": "2026-12-23T08:38:21.243325+00:00",
+  "algorithm": "TF-IDF Vectorizer (1-2 ngrams, max 25000, sublinear_tf) + Balanced L2 Logistic Regression (scipy L-BFGS-B)",
+  "runtime_note": "Trained with NumPy/SciPy L-BFGS-B because Windows Application Control blocked compiled scikit-learn 1.10.0 .pyd files on this host.",
+  "train_samples": 14006,
+  "test_samples": 3502,
+  "vocabulary_size": 25000,
+  "accuracy": 0.9832,
+  "precision_fake": 0.9685,
+  "recall_fake": 0.987,
+  "f1_fake": 0.9776,
+  "confusion_matrix": {
+    "labels": [
+      "GENUINE (0)",
+      "FAKE (1)"
+    ],
+    "matrix": [
+      [
+        2153,
+        42
+      ],
+      [
+        17,
+        1290
+      ]
+    ],
+    "tn_genuine_correct": 2153,
+    "fp_genuine_as_fake": 42,
+    "fn_fake_as_genuine": 17,
+    "tp_fake_correct": 1290
+  },
+  "note": "Baseline model evaluated on held-out deduplicated email corpus split. Not a claim of production-grade bank-specific accuracy."
+}

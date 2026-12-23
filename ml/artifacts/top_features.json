@@ -1,0 +1,126 @@
+{
+  "top_fake_terms": [
+    {
+      "term": "click",
+      "coef": 4.6286
+    },
+    {
+      "term": "remove",
+      "coef": 4.1611
+    },
+    {
+      "term": "free",
+      "coef": 3.8068
+    },
+    {
+      "term": "money",
+      "coef": 3.7414
+    },
+    {
+      "term": "site",
+      "coef": 3.4024
+    },
+    {
+      "term": "life",
+      "coef": 3.2881
+    },
+    {
+      "term": "hello",
+      "coef": 3.1015
+    },
+    {
+      "term": "online",
+      "coef": 3.006
+    },
+    {
+      "term": "save",
+      "coef": 2.9889
+    },
+    {
+      "term": "email",
+      "coef": 2.927
+    },
+    {
+      "term": "software",
+      "coef": 2.912
+    },
+    {
+      "term": "best",
+      "coef": 2.9112
+    },
+    {
+      "term": "spamassassin sightings",
+      "coef": 2.8237
+    },
+    {
+      "term": "removed",
+      "coef": 2.7423
+    },
+    {
+      "term": "sightings",
+      "coef": 2.7387
+    }
+  ],
+  "top_genuine_terms": [
+    {
+      "term": "enron",
+      "coef": -8.4222
+    },
+    {
+      "term": "wrote",
+      "coef": -5.541
+    },
+    {
+      "term": "thanks",
+      "coef": -4.739
+    },
+    {
+      "term": "language",
+      "coef": -4.6356
+    },
+    {
+      "term": "university",
+      "coef": -4.2626
+    },
+    {
+      "term": "url",
+      "coef": -4.1165
+    },
+    {
+      "term": "attached",
+      "coef": -4.1054
+    },
+    {
+      "term": "url http",
+      "coef": -3.9949
+    },
+    {
+      "term": "edu",
+      "coef": -3.9056
+    },
+    {
+      "term": "linguistics",
+      "coef": -3.8707
+    },
+    {
+      "term": "vince",
+      "coef": -3.8089
+    },
+    {
+      "term": "date",
+      "coef": -3.6464
+    },
+    {
+      "term": "louise",
+      "coef": -3.3944
+    },
+    {
+      "term": "enron com",
+      "coef": -2.9689
+    },
+    {
+      "term": "pm",
+      "coef": -2.92
+    }
+  ]
+}
