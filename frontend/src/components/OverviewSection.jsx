@@ -11,14 +11,16 @@ export default function OverviewSection({
 }) {
   const total = history.length;
   const fakeCount = history.filter((item) => item.prediction === 'FAKE').length;
-  const genuineCount = total - fakeCount;
+  const uncertainCount = history.filter((item) => item.prediction === 'UNCERTAIN').length;
+  const genuineCount = total - fakeCount - uncertainCount;
   const avgRisk =
     total > 0
       ? Math.round(history.reduce((sum, item) => sum + (Number(item.risk_score) || 0), 0) / total)
       : 0;
 
   const fakePct = total > 0 ? Math.round((fakeCount / total) * 100) : 0;
-  const genuinePct = total > 0 ? 100 - fakePct : 0;
+  const uncertainPct = total > 0 ? Math.round((uncertainCount / total) * 100) : 0;
+  const genuinePct = total > 0 ? Math.max(0, 100 - fakePct - uncertainPct) : 0;
 
   // Risk bucket distribution
   const buckets = [
@@ -111,6 +113,9 @@ export default function OverviewSection({
           <div className="mt-4">
             <div className="mb-1.5 flex items-center justify-between text-xs font-medium">
               <span className="text-rose-700">FAKE ({fakePct}%)</span>
+              {uncertainCount > 0 && (
+                <span className="text-amber-700">UNCERTAIN ({uncertainPct}%)</span>
+              )}
               <span className="text-emerald-700">GENUINE ({genuinePct}%)</span>
             </div>
             <div className="flex h-3 w-full overflow-hidden rounded-full bg-slate-100">
@@ -118,6 +123,12 @@ export default function OverviewSection({
                 <div
                   className="bg-rose-500 transition-all duration-500"
                   style={{ width: `${fakePct}%` }}
+                />
+              )}
+              {uncertainPct > 0 && (
+                <div
+                  className="bg-amber-400 transition-all duration-500"
+                  style={{ width: `${uncertainPct}%` }}
                 />
               )}
               {genuinePct > 0 && (

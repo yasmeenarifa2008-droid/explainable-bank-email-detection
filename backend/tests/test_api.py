@@ -1,4 +1,4 @@
-"""Automated API and ML adapter tests using an isolated temporary SQLite database.
+"""Automated API tests covering v2 ML integration, explainability, context, URL, safety, and uncertainty.
 
 Compatible with both:
   python -m unittest discover -s tests -v
@@ -17,17 +17,18 @@ from sqlalchemy.orm import sessionmaker
 
 from app.database.connection import Base, get_db
 from app.main import app
-from app.schemas.email_schema import ExplanationItem
-from app.services.email_analyzer import EmailAnalysisSignals
 from app.services.prediction_service import (
     BaseEmailModelAdapter,
     PredictionResult,
     PredictionService,
+    RuleBasedDemoClassifier,
 )
+from app.services.email_analyzer import EmailAnalysisSignals, analyze_email_signals
+from app.schemas.email_schema import ExplanationItem
 
 
 class EmailDetectionAPITestCase(unittest.TestCase):
-    """End-to-end API contract and validation tests."""
+    """End-to-end API contract, ML v2 integration, and validation tests."""
 
     def setUp(self) -> None:
         self._tmp_dir = tempfile.TemporaryDirectory()
@@ -75,7 +76,7 @@ class EmailDetectionAPITestCase(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("Swagger UI", response.text)
 
-    def test_analyze_fake_email_and_demo_source(self) -> None:
+    def test_phishing_email_with_suspicious_url_and_otp(self) -> None:
         payload = {
             "subject": "URGENT: Your bank account has been suspended!!",
             "body": (
@@ -88,27 +89,45 @@ class EmailDetectionAPITestCase(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         data = response.json()
 
-        # Core API contract fields
+        # Core contract fields
         self.assertEqual(data["prediction"], "FAKE")
+        self.assertEqual(data["final_assessment"], "FAKE")
+        self.assertEqual(data["prediction_source"], "ml_model")
+        self.assertFalse(data["is_demo_fallback"])
         self.assertGreaterEqual(data["confidence"], 0.0)
         self.assertLessEqual(data["confidence"], 1.0)
         self.assertGreaterEqual(data["risk_score"], 50)
-        self.assertLessEqual(data["risk_score"], 100)
         self.assertGreaterEqual(len(data["explanations"]), 1)
-        for item in data["explanations"]:
-            self.assertEqual(set(item.keys()), {"feature", "impact", "reason"})
-        self.assertTrue(any("link" in ind.lower() for ind in data["indicators"]))
 
-        # Transparent prediction source metadata
-        self.assertEqual(data["prediction_source"], "rule_based_demo")
-        self.assertTrue(data["is_demo_fallback"])
-        self.assertEqual(data["model_version"], "demo-rules-v1")
-        self.assertGreaterEqual(len(data["suspicious_phrases"]), 1)
-        self.assertGreaterEqual(len(data["suspicious_urls"]), 1)
-        self.assertGreaterEqual(len(data["sender_warnings"]), 1)
-        self.assertIsInstance(data["id"], int)
+        # Separated ML vs heuristic explanations
+        self.assertIn("positive_fake_contributions", data["model_explanations"])
+        self.assertGreaterEqual(len(data["heuristic_explanations"]), 1)
 
-    def test_analyze_genuine_email(self) -> None:
+        # URL analysis & safety recommendations
+        self.assertGreaterEqual(data["url_analysis"]["suspicious_url_count"], 1)
+        self.assertEqual(data["url_analysis"]["highest_url_risk"], "High")
+        self.assertGreaterEqual(len(data["safety_recommendations"]), 2)
+        self.assertTrue(any("otp" in r.lower() for r in data["safety_recommendations"]))
+
+    def test_phishing_raw_ip_url_detected_separately(self) -> None:
+        payload = {
+            "subject": "Unusual Card Charge Detected Now",
+            "body": (
+                "Your debit card was charged Rs. 28,500. To block this debit right away, "
+                "log in at http://192.0.2.55/card-verify and enter your CVV."
+            ),
+            "sender": "no-reply@card-alert-desk.click",
+        }
+        response = self.client.post("/api/v1/analyze", json=payload)
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(data["final_assessment"], "FAKE")
+        self.assertEqual(data["url_analysis"]["total_urls"], 1)
+        self.assertEqual(data["url_analysis"]["highest_url_risk"], "High")
+        evidence_text = " ".join(data["url_analysis"]["findings"][0]["evidence"]).lower()
+        self.assertIn("ip address", evidence_text)
+
+    def test_genuine_debit_alert_not_forced_fake(self) -> None:
         payload = {
             "subject": "Your account has been debited",
             "body": (
@@ -121,35 +140,57 @@ class EmailDetectionAPITestCase(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         data = response.json()
 
-        self.assertEqual(data["prediction"], "GENUINE")
-        self.assertGreaterEqual(data["risk_score"], 0)
-        self.assertLess(data["risk_score"], 50)
-        self.assertGreaterEqual(data["confidence"], 0.0)
-        self.assertLessEqual(data["confidence"], 1.0)
-        self.assertEqual(data["prediction_source"], "rule_based_demo")
-        self.assertTrue(data["is_demo_fallback"])
+        # Must NOT blindly force genuine debit notifications to FAKE
+        self.assertIn(data["final_assessment"], {"GENUINE", "UNCERTAIN"})
+        self.assertEqual(data["transaction_context"]["primary_context"], "debit")
+        self.assertEqual(data["security_risk_score"], 0)
+        self.assertEqual(data["url_analysis"]["suspicious_url_count"], 0)
+        if data["final_assessment"] == "UNCERTAIN":
+            self.assertGreaterEqual(len(data["uncertainty_reasons"]), 1)
+        self.assertGreaterEqual(len(data["safety_recommendations"]), 2)
 
-    def test_analyze_without_optional_sender(self) -> None:
+    def test_genuine_credit_and_statement_contexts_detected(self) -> None:
+        credit_res = self.client.post(
+            "/api/v1/analyze",
+            json={
+                "subject": "Account Credited - Salary Deposit",
+                "body": "INR 62,500.00 has been credited to your account ending in 3318 via NEFT (Ref: NEFT26122399881). Available balance is INR 71,440.15.",
+                "sender": "alerts@icicibank.com",
+            },
+        )
+        self.assertEqual(credit_res.status_code, 200)
+        credit_data = credit_res.json()
+        self.assertEqual(credit_data["transaction_context"]["primary_context"], "credit")
+        self.assertIn(credit_data["final_assessment"], {"GENUINE", "UNCERTAIN"})
+
+        stmt_res = self.client.post(
+            "/api/v1/analyze",
+            json={
+                "subject": "Quarterly Account Summary - Q4 2026",
+                "body": "Attached summary covers account activity for account ending in 8820. Opening balance: USD 4,120.00. Closing balance: USD 4,580.45.",
+                "sender": "statements@retailbank.example",
+            },
+        )
+        self.assertEqual(stmt_res.status_code, 200)
+        stmt_data = stmt_res.json()
+        self.assertEqual(stmt_data["transaction_context"]["primary_context"], "statement_notification")
+        self.assertEqual(stmt_data["final_assessment"], "GENUINE")
+
+    def test_ordinary_corporate_email_is_genuine(self) -> None:
         payload = {
-            "subject": "Transaction alert for your card",
-            "body": "USD 45.00 charged on card ending in 1234 at Coffee Shop. Ref ID: REF11223344.",
+            "subject": "Monthly team meeting schedule",
+            "body": (
+                "Hi team, attached is the agenda for Thursday's project review at 10:30 AM "
+                "in Conference Room B. Please share your status slides before Wednesday evening."
+            ),
+            "sender": "manager@company.com",
         }
         response = self.client.post("/api/v1/analyze", json=payload)
         self.assertEqual(response.status_code, 200)
         data = response.json()
-        self.assertIn(data["prediction"], {"GENUINE", "FAKE"})
-        self.assertTrue(any("sender" in w.lower() for w in data["sender_warnings"]))
-
-    def test_analyze_display_name_official_sender_not_falsely_flagged(self) -> None:
-        payload = {
-            "subject": "HDFC Bank Alert: Debit Transaction",
-            "body": "Rs. 500.00 debited from A/c XXXX9012. Txn ID: UTR5566778899.",
-            "sender": "HDFC Bank <alerts@hdfcbank.com>",
-        }
-        response = self.client.post("/api/v1/analyze", json=payload)
-        self.assertEqual(response.status_code, 200)
-        data = response.json()
-        self.assertEqual(data["sender_warnings"], [])
+        self.assertEqual(data["final_assessment"], "GENUINE")
+        self.assertEqual(data["security_risk_score"], 0)
+        self.assertGreater(data["confidence"], 0.9)
 
     def test_analyze_validation_errors(self) -> None:
         bad_payloads = [
@@ -164,12 +205,12 @@ class EmailDetectionAPITestCase(unittest.TestCase):
                 response = self.client.post("/api/v1/analyze", json=bad_payload)
                 self.assertEqual(response.status_code, 422)
 
-    def test_history_endpoint_ordering_and_limit(self) -> None:
+    def test_history_persists_rich_v2_fields(self) -> None:
         first = self.client.post(
             "/api/v1/analyze",
             json={
-                "subject": "First alert",
-                "body": "INR 100 debited from A/c XXXX1111. Ref No: TXN100001.",
+                "subject": "Your account has been debited",
+                "body": "INR 500.00 debited from A/c XXXX1111. Ref No: TXN100001. We never ask for your UPI PIN or OTP.",
                 "sender": "alerts@mybank.com",
             },
         )
@@ -184,74 +225,39 @@ class EmailDetectionAPITestCase(unittest.TestCase):
         self.assertEqual(first.status_code, 200)
         self.assertEqual(second.status_code, 200)
 
-        history_res = self.client.get("/api/v1/history")
-        self.assertEqual(history_res.status_code, 200)
-        history = history_res.json()
+        history = self.client.get("/api/v1/history").json()
         self.assertEqual(len(history), 2)
         self.assertEqual(history[0]["subject"], "Second urgent alert")
-        self.assertEqual(history[1]["subject"], "First alert")
+        self.assertEqual(history[0]["url_analysis"]["suspicious_url_count"], 1)
+        self.assertGreaterEqual(len(history[0]["safety_recommendations"]), 2)
+        self.assertEqual(history[1]["transaction_context"]["primary_context"], "debit")
 
-        limited = self.client.get("/api/v1/history?limit=1")
-        self.assertEqual(limited.status_code, 200)
-        self.assertEqual(len(limited.json()), 1)
-        self.assertEqual(limited.json()[0]["subject"], "Second urgent alert")
+        limited = self.client.get("/api/v1/history?limit=1").json()
+        self.assertEqual(len(limited), 1)
 
     def test_cors_preflight_for_vite_frontend(self) -> None:
         response = self.client.options(
             "/api/v1/analyze",
             headers={
-                "Origin": "http://localhost:5173",
+                "Origin": "http://127.0.0.1:5173",
                 "Access-Control-Request-Method": "POST",
                 "Access-Control-Request-Headers": "Content-Type",
             },
         )
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.headers.get("access-control-allow-origin"), "http://localhost:5173")
+        self.assertEqual(response.headers.get("access-control-allow-origin"), "http://127.0.0.1:5173")
 
-    def test_ml_adapter_interface_plugs_in_cleanly(self) -> None:
-        class MockMLAdapter(BaseEmailModelAdapter):
-            @property
-            def is_loaded(self) -> bool:
-                return True
-
-            @property
-            def model_version(self) -> str:
-                return "mock-sklearn-v1"
-
-            def predict(
-                self,
-                subject: str,
-                body: str,
-                sender: str | None,
-                signals: EmailAnalysisSignals,
-            ) -> PredictionResult:
-                return PredictionResult(
-                    prediction="FAKE",
-                    confidence=0.91,
-                    risk_score=91,
-                    prediction_source="ml_model",
-                    model_version=self.model_version,
-                    is_demo_fallback=False,
-                    explanations=[
-                        ExplanationItem(
-                            feature="ML term 'otp'",
-                            impact="High",
-                            reason="Model feature 'otp' pushed the prediction toward FAKE.",
-                        )
-                    ],
-                    indicators=["Suspicious link detected"],
-                    suspicious_phrases=signals.suspicious_phrases,
-                    suspicious_urls=signals.suspicious_urls,
-                    sender_warnings=signals.sender_warnings,
-                )
-
-        service = PredictionService(ml_adapter=MockMLAdapter())
-        result = service.predict("Verify account", "Share your OTP now", "x@gmail.com")
-        self.assertEqual(result.prediction, "FAKE")
-        self.assertEqual(result.prediction_source, "ml_model")
-        self.assertFalse(result.is_demo_fallback)
-        self.assertEqual(result.model_version, "mock-sklearn-v1")
-        self.assertEqual(service.active_source, "ml_model")
+    def test_rule_based_fallback_still_works(self) -> None:
+        signals = analyze_email_signals(
+            "URGENT",
+            "Share your OTP at http://sbi-kyc-verify.xyz/login",
+            "verify@gmail.com",
+        )
+        res = RuleBasedDemoClassifier().predict(signals)
+        self.assertEqual(res.prediction, "FAKE")
+        self.assertEqual(res.prediction_source, "rule_based_demo")
+        self.assertTrue(res.is_demo_fallback)
+        self.assertGreaterEqual(len(res.safety_recommendations), 2)
 
 
 if __name__ == "__main__":

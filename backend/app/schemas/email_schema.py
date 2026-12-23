@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -11,6 +11,7 @@ from app.core.config import settings
 
 EMAIL_ADDR_RE = re.compile(r"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$")
 DISPLAY_EMAIL_RE = re.compile(r"^[^<>]{1,120}<\s*([^<>\s]+)\s*>$")
+AssessmentLabel = Literal["GENUINE", "FAKE", "UNCERTAIN"]
 
 
 def extract_email_address(sender: str) -> Optional[str]:
@@ -103,16 +104,18 @@ class ExplanationItem(BaseModel):
     feature: str = Field(..., examples=["Urgent language"])
     impact: Literal["High", "Medium", "Low"] = Field(..., examples=["High"])
     reason: str = Field(..., examples=["Urgent account verification language detected"])
+    source: Optional[str] = Field(default=None, examples=["ml_model"])
 
 
 class EmailAnalyzeResponse(BaseModel):
     """Response schema for POST /api/v1/analyze.
 
     Preserves the core contract fields: prediction, confidence, risk_score,
-    explanations, indicators, and adds source metadata and detailed indicators.
+    explanations, indicators, and adds separated explainability, banking context,
+    URL inspection, safety recommendations, and uncertainty handling.
     """
 
-    prediction: Literal["GENUINE", "FAKE"]
+    prediction: AssessmentLabel
     confidence: float = Field(..., ge=0.0, le=1.0)
     risk_score: int = Field(..., ge=0, le=100)
     explanations: list[ExplanationItem]
@@ -124,6 +127,20 @@ class EmailAnalyzeResponse(BaseModel):
     suspicious_phrases: list[str] = Field(default_factory=list)
     suspicious_urls: list[str] = Field(default_factory=list)
     sender_warnings: list[str] = Field(default_factory=list)
+
+    # Distinct ML vs. security-heuristic fields for reliability and transparency
+    model_prediction: Optional[AssessmentLabel] = None
+    model_confidence: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    model_fake_probability: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    security_risk_score: Optional[int] = Field(default=None, ge=0, le=100)
+    final_assessment: Optional[AssessmentLabel] = None
+    uncertainty_reasons: list[str] = Field(default_factory=list)
+    model_explanations: dict[str, Any] = Field(default_factory=dict)
+    heuristic_explanations: list[ExplanationItem] = Field(default_factory=list)
+    transaction_context: dict[str, Any] = Field(default_factory=dict)
+    url_analysis: dict[str, Any] = Field(default_factory=dict)
+    safety_recommendations: list[str] = Field(default_factory=list)
+
     id: Optional[int] = None
     analyzed_at: str
 
@@ -137,7 +154,7 @@ class HistoryItem(BaseModel):
     subject: str
     body_preview: str
     sender: Optional[str] = None
-    prediction: Literal["GENUINE", "FAKE"]
+    prediction: AssessmentLabel
     confidence: float = Field(..., ge=0.0, le=1.0)
     risk_score: int = Field(..., ge=0, le=100)
     prediction_source: str
@@ -147,4 +164,17 @@ class HistoryItem(BaseModel):
     suspicious_phrases: list[str]
     suspicious_urls: list[str]
     sender_warnings: list[str]
+
+    model_prediction: Optional[AssessmentLabel] = None
+    model_confidence: Optional[float] = None
+    model_fake_probability: Optional[float] = None
+    security_risk_score: Optional[int] = None
+    final_assessment: Optional[AssessmentLabel] = None
+    uncertainty_reasons: list[str] = Field(default_factory=list)
+    model_explanations: dict[str, Any] = Field(default_factory=dict)
+    heuristic_explanations: list[ExplanationItem] = Field(default_factory=list)
+    transaction_context: dict[str, Any] = Field(default_factory=dict)
+    url_analysis: dict[str, Any] = Field(default_factory=dict)
+    safety_recommendations: list[str] = Field(default_factory=list)
+
     created_at: str

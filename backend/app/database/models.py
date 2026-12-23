@@ -31,6 +31,7 @@ class EmailAnalysis(Base):
     suspicious_phrases_json: Mapped[str] = mapped_column(Text, nullable=False)
     suspicious_urls_json: Mapped[str] = mapped_column(Text, nullable=False)
     sender_warnings_json: Mapped[str] = mapped_column(Text, nullable=False)
+    extra_json: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

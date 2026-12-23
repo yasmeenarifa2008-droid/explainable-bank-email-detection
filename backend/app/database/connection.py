@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Generator
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.core.config import settings
@@ -24,10 +24,15 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine, futu
 
 
 def init_db() -> None:
-    """Create database tables if they do not exist."""
+    """Create database tables if they do not exist and ensure optional columns exist."""
     from app.database import models  # noqa: F401
 
     Base.metadata.create_all(bind=engine)
+    if engine.url.drivername.startswith("sqlite"):
+        with engine.begin() as conn:
+            cols = {row[1] for row in conn.execute(text("PRAGMA table_info(email_analyses)"))}
+            if "extra_json" not in cols:
+                conn.execute(text("ALTER TABLE email_analyses ADD COLUMN extra_json TEXT"))
 
 
 def get_db() -> Generator[Session, None, None]:

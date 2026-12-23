@@ -27,17 +27,24 @@ logger = logging.getLogger(__name__)
 router = APIRouter(tags=["Email Analysis"])
 
 
-def _safe_json_loads(raw: str) -> list:
+def _safe_json_loads(raw: str | None, default):
+    if not raw:
+        return default
     try:
         parsed = json.loads(raw)
-        return parsed if isinstance(parsed, list) else []
+        return parsed if isinstance(parsed, type(default)) else default
     except json.JSONDecodeError:
-        return []
+        return default
 
 
 def _to_history_item(record: EmailAnalysis) -> HistoryItem:
-    explanations_raw = _safe_json_loads(record.explanations_json)
+    explanations_raw = _safe_json_loads(record.explanations_json, [])
     explanations = [ExplanationItem(**item) for item in explanations_raw if isinstance(item, dict)]
+    extra = _safe_json_loads(record.extra_json, {})
+    heuristic_raw = extra.get("heuristic_explanations", [])
+    heuristic_explanations = [
+        ExplanationItem(**item) for item in heuristic_raw if isinstance(item, dict)
+    ]
     created_at = (
         record.created_at.isoformat()
         if record.created_at is not None
@@ -54,10 +61,21 @@ def _to_history_item(record: EmailAnalysis) -> HistoryItem:
         prediction_source=record.prediction_source,
         model_version=record.model_version,
         explanations=explanations,
-        indicators=_safe_json_loads(record.indicators_json),
-        suspicious_phrases=_safe_json_loads(record.suspicious_phrases_json),
-        suspicious_urls=_safe_json_loads(record.suspicious_urls_json),
-        sender_warnings=_safe_json_loads(record.sender_warnings_json),
+        indicators=_safe_json_loads(record.indicators_json, []),
+        suspicious_phrases=_safe_json_loads(record.suspicious_phrases_json, []),
+        suspicious_urls=_safe_json_loads(record.suspicious_urls_json, []),
+        sender_warnings=_safe_json_loads(record.sender_warnings_json, []),
+        model_prediction=extra.get("model_prediction"),
+        model_confidence=extra.get("model_confidence"),
+        model_fake_probability=extra.get("model_fake_probability"),
+        security_risk_score=extra.get("security_risk_score"),
+        final_assessment=extra.get("final_assessment", record.prediction),
+        uncertainty_reasons=extra.get("uncertainty_reasons", []),
+        model_explanations=extra.get("model_explanations", {}),
+        heuristic_explanations=heuristic_explanations,
+        transaction_context=extra.get("transaction_context", {}),
+        url_analysis=extra.get("url_analysis", {}),
+        safety_recommendations=extra.get("safety_recommendations", []),
         created_at=created_at,
     )
 
@@ -83,6 +101,20 @@ def analyze_email(
     if len(payload.body) > settings.BODY_PREVIEW_LENGTH:
         body_preview = body_preview.rstrip() + "..."
 
+    extra_payload = {
+        "model_prediction": result.model_prediction,
+        "model_confidence": result.model_confidence,
+        "model_fake_probability": result.model_fake_probability,
+        "security_risk_score": result.security_risk_score,
+        "final_assessment": result.final_assessment,
+        "uncertainty_reasons": result.uncertainty_reasons,
+        "model_explanations": result.model_explanations,
+        "heuristic_explanations": [item.model_dump() for item in result.heuristic_explanations],
+        "transaction_context": result.transaction_context,
+        "url_analysis": result.url_analysis,
+        "safety_recommendations": result.safety_recommendations,
+    }
+
     created_at = datetime.now(timezone.utc)
     record = EmailAnalysis(
         subject=payload.subject,
@@ -98,6 +130,7 @@ def analyze_email(
         suspicious_phrases_json=json.dumps(result.suspicious_phrases),
         suspicious_urls_json=json.dumps(result.suspicious_urls),
         sender_warnings_json=json.dumps(result.sender_warnings),
+        extra_json=json.dumps(extra_payload),
         created_at=created_at,
     )
 
@@ -114,7 +147,7 @@ def analyze_email(
         ) from exc
 
     logger.info(
-        "Analyzed email id=%s prediction=%s risk_score=%s source=%s",
+        "Analyzed email id=%s assessment=%s risk_score=%s source=%s",
         record.id,
         result.prediction,
         result.risk_score,
@@ -133,6 +166,17 @@ def analyze_email(
         suspicious_phrases=result.suspicious_phrases,
         suspicious_urls=result.suspicious_urls,
         sender_warnings=result.sender_warnings,
+        model_prediction=result.model_prediction,
+        model_confidence=result.model_confidence,
+        model_fake_probability=result.model_fake_probability,
+        security_risk_score=result.security_risk_score,
+        final_assessment=result.final_assessment,
+        uncertainty_reasons=result.uncertainty_reasons,
+        model_explanations=result.model_explanations,
+        heuristic_explanations=result.heuristic_explanations,
+        transaction_context=result.transaction_context,
+        url_analysis=result.url_analysis,
+        safety_recommendations=result.safety_recommendations,
         id=record.id,
         analyzed_at=created_at.isoformat(),
     )

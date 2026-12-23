@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Search, ShieldAlert, ShieldCheck, ChevronRight, Inbox } from 'lucide-react';
+import { Search, ShieldAlert, ShieldCheck, ShieldQuestion, ChevronRight, Inbox } from 'lucide-react';
 import { formatTimestamp, getRiskMeta, getSourceMeta } from '../utils/formatters';
 
 export default function HistoryTable({ items = [], loading = false, onSelect, showControls = true }) {
@@ -45,7 +45,7 @@ export default function HistoryTable({ items = [], loading = false, onSelect, sh
           </div>
 
           <div className="flex items-center gap-1.5">
-            {['ALL', 'FAKE', 'GENUINE'].map((option) => (
+            {['ALL', 'FAKE', 'UNCERTAIN', 'GENUINE'].map((option) => (
               <button
                 key={option}
                 type="button"
@@ -91,6 +91,7 @@ export default function HistoryTable({ items = [], loading = false, onSelect, sh
             <tbody className="divide-y divide-slate-100">
               {filtered.map((item) => {
                 const isFake = item.prediction === 'FAKE';
+                const isUncertain = item.prediction === 'UNCERTAIN';
                 const riskMeta = getRiskMeta(item.risk_score);
                 const sourceMeta = getSourceMeta(item.prediction_source);
 
@@ -111,11 +112,15 @@ export default function HistoryTable({ items = [], loading = false, onSelect, sh
                         className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
                           isFake
                             ? 'border-rose-200 bg-rose-50 text-rose-700'
+                            : isUncertain
+                            ? 'border-amber-200 bg-amber-50 text-amber-800'
                             : 'border-emerald-200 bg-emerald-50 text-emerald-700'
                         }`}
                       >
                         {isFake ? (
                           <ShieldAlert className="h-3 w-3" />
+                        ) : isUncertain ? (
+                          <ShieldQuestion className="h-3 w-3" />
                         ) : (
                           <ShieldCheck className="h-3 w-3" />
                         )}
